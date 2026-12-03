@@ -1,0 +1,10 @@
+# Static site: a single self-contained HTML file, no framework or build step.
+[build]
+  publish = "."
+  command = ""
+
+# The repository has no index.html, so serve the app's page at the site root.
+[[redirects]]
+  from = "/"
+  to = "/central_de_simulados_psicot_cnicos_beta_iii_teaco_ff.html"
+  status = 200
