@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Central de Simulados Psicotécnicos — BETA-III & TEACO-FF</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --paper-bg: #ffffff;
+            --app-bg: #f1f5f9;
+            --ink-primary: #0f172a;
+            --border-strong: #1e293b;
+            --accent-blue: #2563eb;
+            --accent-blue-soft: #eff6ff;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--app-bg);
+            color: var(--ink-primary);
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .exam-sheet {
+            background: var(--paper-bg);
+            box-shadow: 0 4px 24px -4px rgba(15, 23, 42, 0.08), 0 0 1px 1px rgba(15, 23, 42, 0.06);
+        }
+
+        /* Células BETA-III */
+        .code-cell {
+            border: 1.5px solid var(--border-strong);
+            transition: transform 0.1s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+        }
+
+        .code-cell-top {
+            border-bottom: 1.5px solid var(--border-strong);
+            background-color: #f8fafc;
+        }
+
+        .code-cell-active {
+            outline: 3px solid var(--accent-blue);
+            outline-offset: 1px;
+            z-index: 20;
+            transform: scale(1.06);
+            box-shadow: 0 8px 16px -4px rgba(37, 99, 235, 0.25);
+        }
+
+        .code-cell-active .code-cell-bottom {
+            background-color: var(--accent-blue-soft);
+        }
+
+        .code-cell-example .code-cell-bottom {
+            background-color: #e2e8f0;
+            color: #334155;
+        }
+
+        /* Células TEACO-FF */
+        .teaco-cell {
+            position: relative;
+            aspect-ratio: 1 / 1;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            background-color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.1s ease, border-color 0.1s ease, transform 0.08s ease;
+        }
+
+        .teaco-cell:hover {
+            background-color: #f8fafc;
+            border-color: #64748b;
+        }
+
+        .teaco-cell:active {
+            transform: scale(0.94);
+        }
+
+        .teaco-cell-marked {
+            background-color: #eff6ff;
+            border-color: #2563eb;
+        }
+
+        /* Risco diagonal (/) de caneta sobre o estímulo marcado */
+        .teaco-slash {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Animação do Cronômetro nos últimos 15s */
+        @keyframes pulseUrgent {
+            0%, 100% { transform: scale(1); background-color: #fef2f2; border-color: #ef4444; color: #b91c1c; }
+            50% { transform: scale(1.03); background-color: #fee2e2; border-color: #dc2626; color: #991b1b; }
+        }
+
+        .timer-urgent {
+            animation: pulseUrgent 1s infinite ease-in-out;
+        }
+
+        /* Impressão Limpa */
+        @media print {
+            body {
+                background: #ffffff !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .exam-sheet {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+            .print-break-inside {
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- =========================================================================
+         CABEÇALHO GLOBAL FIXO
+         ========================================================================= -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 no-print shadow-xs">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Identidade / Botão Voltar ao Menu -->
+            <div class="flex items-center gap-3">
+                <button onclick="requestGoHome()" title="Voltar ao Seletor de Testes" class="flex items-center gap-2.5 text-left group cursor-pointer">
+                    <div id="header-logo-badge" class="w-10 h-10 rounded-xl bg-slate-900 group-hover:bg-blue-600 text-white flex items-center justify-center font-extrabold text-base shadow-xs transition-colors">
+                        Ψ
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 id="header-title" class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight">
+                                Central de Simulados Psicotécnicos
+                            </h1>
+                            <span id="header-mode-badge" class="hidden items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                Oficial
+                            </span>
+                        </div>
+                        <p id="header-subtitle" class="text-[11px] sm:text-xs text-slate-500">
+                            Avaliação Cognitiva, Atenção Concentrada e Velocidade
+                        </p>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Barra de Etapas (Oculta no Hub) -->
+            <nav id="header-steps-nav" aria-label="Etapas do Teste" class="hidden items-center gap-1 sm:gap-1.5 text-xs">
+                <div id="step-pill-1" class="px-2.5 py-1.5 rounded-lg font-semibold bg-slate-900 text-white transition-colors">
+                    1. Instruções
+                </div>
+                <span class="text-slate-300">→</span>
+                <div id="step-pill-2" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-500 bg-slate-100 transition-colors">
+                    2. Treino
+                </div>
+                <span class="text-slate-300">→</span>
+                <div id="step-pill-3" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-500 bg-slate-100 transition-colors">
+                    3. Teste
+                </div>
+                <span class="text-slate-300">→</span>
+                <div id="step-pill-4" class="px-2.5 py-1.5 rounded-lg font-medium text-slate-500 bg-slate-100 transition-colors">
+                    4. Resultado
+                </div>
+            </nav>
+
+            <!-- Controles à Direita (Cronômetro + Trocar Teste) -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Cronômetro durante execução -->
+                <div id="header-timer-box" class="hidden items-center gap-2">
+                    <div id="timer-display" class="px-3 py-1.5 rounded-xl border-2 border-slate-800 bg-slate-50 font-mono-num font-bold text-base sm:text-lg text-slate-900 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        <span id="timer-text">00:00</span>
+                    </div>
+                    <button onclick="requestFinishEarly()" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold shadow-xs transition cursor-pointer">
+                        Finalizar
+                    </button>
+                </div>
+
+                <!-- Botão Trocar de Teste (visível sempre que estiver dentro de um teste) -->
+                <button id="btn-switch-test" onclick="requestGoHome()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold border border-slate-200 transition cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Trocar de Teste</span>
+                    <span class="sm:hidden">Menu</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================================================
+         ÁREA DE CONTEÚDO PRINCIPAL
+         ========================================================================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-6 sm:py-8">
+
+        <!-- =====================================================================
+             TELA 0: HUB SELETOR DE SIMULADOS
+             ===================================================================== -->
+        <section id="view-hub" class="max-w-5xl mx-auto space-y-8">
+            <div class="text-center max-w-2xl mx-auto space-y-2.5 pt-2">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-semibold text-xs uppercase tracking-wider">
+                    Plataforma de Preparação e Treinamento
+                </span>
+                <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+                    Escolha o Instrumento Psicotécnico
+                </h2>
+                <p class="text-sm sm:text-base text-slate-600">
+                    Selecione abaixo qual teste deseja praticar. Ambos incluem etapa de aquecimento guiado, cronômetro oficial e relatório analítico completo.
+                </p>
+            </div>
+
+            <!-- Grid Comparativo dos Dois Instrumentos -->
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- CARD 1: BETA-III (CÓDIGOS) -->
+                <article class="exam-sheet rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col justify-between hover:border-blue-400 transition-all group">
+                    <div>
+                        <div class="flex items-start justify-between gap-4 mb-5">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-900 group-hover:bg-blue-600 text-white flex items-center justify-center font-extrabold text-2xl shadow-sm transition-colors">
+                                β3
+                            </div>
+                            <div class="flex flex-col items-end gap-1">
+                                <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs border border-blue-200">
+                                    ⏱️ Tempo Oficial: 2:00 min
+                                </span>
+                                <span class="text-[11px] font-medium text-slate-400">137 itens avaliáveis</span>
+                            </div>
+                        </div>
+
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1.5">
+                            BETA-III · Subteste Códigos
+                        </h3>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-blue-600 mb-3">
+                            Velocidade de Processamento e Memória Associativa
+                        </p>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                            Associe rapidamente 9 símbolos geométricos aos seus respectivos números de <strong>1 a 9</strong> seguindo a chave superior, preenchendo linha por linha da esquerda para a direita sem pular.
+                        </p>
+
+                        <!-- Mini Prévia Visual -->
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 mb-6">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Amostra da Mecânica</div>
+                            <div id="hub-beta-preview" class="grid grid-cols-5 gap-1.5 max-w-xs mx-auto"></div>
+                        </div>
+                    </div>
+
+                    <button onclick="selectTest('beta3')" class="w-full py-3.5 px-5 rounded-xl bg-slate-900 hover:bg-blue-600 text-white font-bold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>Iniciar Simulado BETA-III</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </article>
+
+                <!-- CARD 2: TEACO-FF (ATENÇÃO CONCENTRADA) -->
+                <article class="exam-sheet rounded-2xl border border-slate-200 p-6 sm:p-8 flex flex-col justify-between hover:border-emerald-500 transition-all group">
+                    <div>
+                        <div class="flex items-start justify-between gap-4 mb-5">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-700 group-hover:bg-emerald-600 text-white flex items-center justify-center font-extrabold text-xl shadow-sm transition-colors">
+                                TC
+                            </div>
+                            <div class="flex flex-col items-end gap-1">
+                                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200">
+                                    ⏱️ Tempo Oficial: 4:00 min
+                                </span>
+                                <span class="text-[11px] font-medium text-slate-400">500 estímulos (20×25)</span>
+                            </div>
+                        </div>
+
+                        <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mb-1.5">
+                            TEACO-FF · Atenção Concentrada
+                        </h3>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-emerald-600 mb-3">
+                            Atenção Seletiva, Sustentada e Discriminação Visual
+                        </p>
+                        <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                            Identifique e risque com um traço diagonal (<strong>/</strong>) todas as figuras idênticas aos <strong>estímulos-alvo</strong> definidos no topo, ignorando distratores com sutis diferenças de olhos, boca ou formato.
+                        </p>
+
+                        <!-- Mini Prévia Visual -->
+                        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 mb-6">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Amostra de Discriminação (Alvo vs. Distratores)</div>
+                            <div id="hub-teaco-preview" class="flex items-center justify-center gap-3"></div>
+                        </div>
+                    </div>
+
+                    <button onclick="selectTest('teaco')" class="w-full py-3.5 px-5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>Iniciar Simulado TEACO-FF</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </article>
+            </div>
+        </section>
+
+        <!-- =====================================================================
+             MÓDULO 1: BETA-III (SUBTESTE CÓDIGOS)
+             ===================================================================== -->
+        <div id="module-beta3" class="hidden">
+            <!-- ETAPA 1: INSTRUÇÕES BETA-III -->
+            <section id="beta-screen-instructions" class="exam-sheet rounded-2xl p-6 sm:p-10 max-w-4xl mx-auto border border-slate-200">
+                <div class="border-b border-slate-200 pb-5 mb-6">
+                    <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold text-xs uppercase tracking-wider mb-2">
+                        BETA-III · Manual de Aplicação
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Instruções do Subteste Códigos</h2>
+                    <p class="text-slate-600 mt-1 text-sm sm:text-base">Leia atentamente as regras antes de iniciar o aquecimento.</p>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-6">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Chave de Referência (1 a 9)</h3>
+                    <div id="beta-instruction-key" class="grid grid-cols-9 gap-1.5 sm:gap-2 max-w-2xl mx-auto"></div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4 mb-8">
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white">
+                        <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 font-bold text-sm flex items-center justify-center mb-2">1</div>
+                        <h4 class="font-bold text-slate-900 mb-1">Associação Símbolo → Número</h4>
+                        <p class="text-sm text-slate-600">Consulte a chave no topo da folha e insira o número correspondente (1 a 9) abaixo de cada símbolo.</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white">
+                        <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 font-bold text-sm flex items-center justify-center mb-2">2</div>
+                        <h4 class="font-bold text-slate-900 mb-1">Preenchimento Sequencial</h4>
+                        <p class="text-sm text-slate-600">Avance linha por linha da esquerda para a direita sem pular quadros. O cursor avança automaticamente.</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white">
+                        <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 font-bold text-sm flex items-center justify-center mb-2">3</div>
+                        <h4 class="font-bold text-slate-900 mb-1">Tempo Limite: 2:00 Minutos</h4>
+                        <p class="text-sm text-slate-600">Responda o maior número possível de itens dentro de 120 segundos com o mínimo de erros.</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white">
+                        <div class="w-7 h-7 rounded-lg bg-blue-100 text-blue-700 font-bold text-sm flex items-center justify-center mb-2">4</div>
+                        <h4 class="font-bold text-slate-900 mb-1">Teclado Físico ou Toque</h4>
+                        <p class="text-sm text-slate-600">Utilize as teclas numéricas <strong>1–9</strong>, setas e <strong>Backspace</strong> ou toque no teclado virtual na tela.</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block mb-1.5">Modalidade de Tempo</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="beta-btn-timed" onclick="setExamMode('timed')" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white border border-blue-400 transition cursor-pointer">
+                                ⏱️ Oficial (2:00 min)
+                            </button>
+                            <button id="beta-btn-free" onclick="setExamMode('free')" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer">
+                                ♾️ Modo Livre (Sem limite)
+                            </button>
+                        </div>
+                    </div>
+
+                    <button onclick="betaStartTraining()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-base shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>Iniciar Treino Rápido</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ETAPA 2: TREINO BETA-III (4 EXEMPLOS + 16 TREINÁVEIS = 20) -->
+            <section id="beta-screen-training" class="hidden space-y-5 pb-44">
+                <div class="exam-sheet rounded-2xl p-4 sm:p-5 border border-slate-300 sticky top-[64px] z-30">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                            Chave de Códigos — Aquecimento
+                        </span>
+                        <span id="beta-training-progress" class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">
+                            0 / 16 preenchidos
+                        </span>
+                    </div>
+                    <div id="beta-training-key" class="grid grid-cols-9 gap-1.5 sm:gap-2.5 max-w-3xl mx-auto"></div>
+                </div>
+
+                <div class="exam-sheet rounded-2xl p-5 sm:p-8 border border-slate-200 max-w-4xl mx-auto">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-200">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Folha de Aquecimento (20 itens)</h2>
+                            <p class="text-xs sm:text-sm text-slate-600">
+                                Os <strong>4 primeiros quadros</strong> são exemplos preenchidos. Complete os <strong>16 itens seguintes</strong> para treinar.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div id="beta-training-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-y-4 gap-x-1.5 sm:gap-x-2"></div>
+
+                    <div class="mt-8 p-5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-emerald-950 text-base">Pronto para o Teste Principal?</h3>
+                            <p id="beta-training-feedback" class="text-xs sm:text-sm text-emerald-800 mt-0.5">
+                                Pratique nos quadros acima e clique no botão ao lado para iniciar o cronômetro oficial.
+                            </p>
+                        </div>
+                        <button onclick="betaStartOfficialTest()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                            <span>Começar Teste BETA-III</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ETAPA 3: TESTE OFICIAL BETA-III (3 EXEMPLOS + 137 AVALIÁVEIS = 140) -->
+            <section id="beta-screen-test" class="hidden space-y-5 pb-44">
+                <div class="exam-sheet rounded-2xl p-4 sm:p-5 border-2 border-slate-800 sticky top-[64px] z-30 shadow-md">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            Chave de Referência — BETA-III Oficial
+                        </span>
+                        <span id="beta-test-progress" class="text-xs font-mono-num font-bold text-slate-700 bg-slate-100 px-2.5 py-1 rounded-md border border-slate-200">
+                            Respondidos: 0 / 137
+                        </span>
+                    </div>
+                    <div id="beta-test-key" class="grid grid-cols-9 gap-1.5 sm:gap-2.5 max-w-3xl mx-auto"></div>
+                </div>
+
+                <div class="exam-sheet rounded-2xl p-4 sm:p-8 border border-slate-300">
+                    <div class="flex items-center justify-between pb-3 mb-5 border-b border-slate-200 text-xs text-slate-500">
+                        <span>Os 3 primeiros quadros são exemplos. Preencha da esquerda para a direita sem pular.</span>
+                        <span class="hidden sm:inline font-medium text-slate-700">137 itens avaliáveis</span>
+                    </div>
+                    <div id="beta-test-rows" class="space-y-5"></div>
+                </div>
+            </section>
+
+            <!-- ETAPA 4: RESULTADO BETA-III -->
+            <section id="beta-screen-results" class="hidden space-y-6 pb-12">
+                <div class="exam-sheet rounded-2xl p-6 sm:p-8 border border-slate-200">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6 mb-6">
+                        <div>
+                            <span id="beta-result-reason" class="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold text-xs uppercase tracking-wider mb-2">
+                                Avaliação Concluída
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Relatório BETA-III · Subteste Códigos</h2>
+                            <p id="beta-result-timestamp" class="text-xs sm:text-sm text-slate-500 mt-1"></p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2.5 no-print">
+                            <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                <span>🖨️ Imprimir / PDF</span>
+                            </button>
+                            <button onclick="betaStartTraining()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                <span>↻ Refazer BETA-III</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
+                        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 block">Pontuação Bruta</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="beta-stat-correct" class="text-3xl font-extrabold font-mono-num text-emerald-900">0</span>
+                                <span class="text-xs font-semibold text-emerald-700">/ 137</span>
+                            </div>
+                            <span class="text-[11px] text-emerald-700 mt-1 block">Acertos válidos</span>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-700 block">Erros + Pulados</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="beta-stat-errors" class="text-3xl font-extrabold font-mono-num text-rose-900">0</span>
+                            </div>
+                            <span id="beta-stat-skipped-note" class="text-[11px] text-rose-700 mt-1 block">0 pulados</span>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-slate-100 border border-slate-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-600 block">Não Alcançados</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="beta-stat-unreached" class="text-3xl font-extrabold font-mono-num text-slate-800">0</span>
+                            </div>
+                            <span class="text-[11px] text-slate-500 mt-1 block">Após ponto de parada</span>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-blue-50 border border-blue-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-blue-700 block">Precisão</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="beta-stat-accuracy" class="text-3xl font-extrabold font-mono-num text-blue-900">0%</span>
+                            </div>
+                            <span class="text-[11px] text-blue-700 mt-1 block">Sobre itens tentados</span>
+                        </div>
+
+                        <div class="col-span-2 lg:col-span-1 p-4 rounded-xl bg-indigo-50 border border-indigo-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 block">Ritmo Médio</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="beta-stat-speed" class="text-3xl font-extrabold font-mono-num text-indigo-900">0</span>
+                                <span class="text-xs font-semibold text-indigo-700">itens/min</span>
+                            </div>
+                            <span id="beta-stat-time" class="text-[11px] text-indigo-700 mt-1 block">Tempo: 00:00</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-2">Chave de Símbolos Utilizada</span>
+                        <div id="beta-results-key" class="grid grid-cols-9 gap-1.5 max-w-2xl"></div>
+                    </div>
+                </div>
+
+                <div class="exam-sheet rounded-2xl p-6 sm:p-8 border border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-200">
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Gabarito Visual Linha por Linha</h3>
+                            <p class="text-xs sm:text-sm text-slate-500">Conferência de todos os 140 quadros da folha oficial.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-200 border border-slate-400"></span> Exemplo</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-500"></span> Acerto</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-rose-100 border border-rose-500"></span> Erro (Sua → Correta)</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-100 border border-amber-400"></span> Pulado</span>
+                        </div>
+                    </div>
+                    <div id="beta-results-grid" class="space-y-6"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- =====================================================================
+             MÓDULO 2: TEACO-FF (TESTE DE ATENÇÃO CONCENTRADA)
+             ===================================================================== -->
+        <div id="module-teaco" class="hidden">
+            <!-- ETAPA 1: INSTRUÇÕES TEACO-FF -->
+            <section id="teaco-screen-instructions" class="exam-sheet rounded-2xl p-6 sm:p-10 max-w-4xl mx-auto border border-slate-200">
+                <div class="border-b border-slate-200 pb-5 mb-6">
+                    <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-xs uppercase tracking-wider mb-2">
+                        TEACO-FF · Manual de Aplicação
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Instruções do Teste de Atenção Concentrada</h2>
+                    <p class="text-slate-600 mt-1 text-sm sm:text-base">Observe os modelos-alvo e aprenda como identificar e riscar cada estímulo correto.</p>
+                </div>
+
+                <!-- Demonstração Visual Alvo vs Distratores -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 mb-6">
+                    <div class="grid sm:grid-cols-2 gap-6 items-center">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 block mb-2">
+                                Modelo-Alvo (O que você deve procurar)
+                            </span>
+                            <div id="teaco-instruction-targets" class="flex items-center gap-3"></div>
+                            <p class="text-xs text-slate-600 mt-2.5 leading-relaxed">
+                                Observe atentamente todos os detalhes do modelo: <strong>formato do rosto</strong>, <strong>tipo dos olhos</strong> e <strong>formato da boca</strong>.
+                            </p>
+                        </div>
+                        <div class="border-t sm:border-t-0 sm:border-l border-slate-200 pt-4 sm:pt-0 sm:pl-6">
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-700 block mb-2">
+                                Exemplos de Distratores (NÃO marcar)
+                            </span>
+                            <div id="teaco-instruction-distractors" class="flex items-center gap-2.5"></div>
+                            <p class="text-xs text-slate-600 mt-2.5 leading-relaxed">
+                                Distratores possuem pequenas diferenças nos olhos, na boca ou no contorno. Ignore-os!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-4 mb-8">
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white">
+                        <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-center mb-2">1</div>
+                        <h4 class="font-bold text-slate-900 mb-1">Risco Diagonal ( / )</h4>
+                        <p class="text-sm text-slate-600">Clique ou toque sobre cada figura idêntica ao modelo para fazer um traço diagonal (<strong>/</strong>). Clique novamente se precisar desmarcar.</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white">
+                        <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-center mb-2">2</div>
+                        <h4 class="font-bold text-slate-900 mb-1">Varredura Linha por Linha</h4>
+                        <p class="text-sm text-slate-600">Examine a folha sistematicamente da esquerda para a direita, de cima para baixo, sem pular linhas.</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white">
+                        <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-center mb-2">3</div>
+                        <h4 class="font-bold text-slate-900 mb-1">Tempo Limite: 4:00 Minutos</h4>
+                        <p class="text-sm text-slate-600">Você terá <strong>240 segundos</strong> para localizar o máximo de alvos possível na grade de 500 estímulos.</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 bg-white">
+                        <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-center mb-2">4</div>
+                        <h4 class="font-bold text-slate-900 mb-1">Fórmula de Pontuação Oficial</h4>
+                        <p class="text-sm text-slate-600"><strong>Pontos Líquidos = Acertos − Erros − Omissões</strong> (alvos deixados em branco até o último item marcado).</p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold block mb-1.5">Modalidade de Tempo</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="teaco-btn-timed" onclick="setExamMode('timed')" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white border border-emerald-400 transition cursor-pointer">
+                                ⏱️ Oficial (4:00 min)
+                            </button>
+                            <button id="teaco-btn-free" onclick="setExamMode('free')" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer">
+                                ♾️ Modo Livre (Sem limite)
+                            </button>
+                        </div>
+                    </div>
+
+                    <button onclick="teacoStartTraining()" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-base shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                        <span>Iniciar Treino Guiado</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- ETAPA 2: TREINO TEACO-FF (1 LINHA DE PRÁTICA COM FEEDBACK IMEDIATO) -->
+            <section id="teaco-screen-training" class="hidden space-y-5 max-w-5xl mx-auto">
+                <!-- Barra Fixa com Modelo-Alvo -->
+                <div class="exam-sheet rounded-2xl p-4 sm:p-5 border border-emerald-600 sticky top-[64px] z-30 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+                                Estímulos-Alvo:
+                            </span>
+                            <div id="teaco-training-targets" class="flex items-center gap-2.5"></div>
+                        </div>
+                        <div id="teaco-training-status" class="text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg">
+                            Marque apenas as figuras idênticas aos modelos acima
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Folha de Treino (20 estímulos com feedback instantâneo) -->
+                <div class="exam-sheet rounded-2xl p-5 sm:p-8 border border-slate-200">
+                    <div class="pb-4 mb-5 border-b border-slate-200">
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">Linha de Treino com Feedback Imediato</h2>
+                        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+                            Clique nas figuras iguais aos modelos acima. No treino, você receberá confirmação visual imediata se acertou ou se clicou em um distrator.
+                        </p>
+                    </div>
+
+                    <div id="teaco-training-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 sm:gap-2.5"></div>
+
+                    <div id="teaco-training-feedback-box" class="mt-4 text-xs sm:text-sm font-medium text-slate-600 min-h-[24px]"></div>
+
+                    <div class="mt-6 p-5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-emerald-950 text-base">Tudo entendido?</h3>
+                            <p class="text-xs sm:text-sm text-emerald-800 mt-0.5">
+                                No teste oficial, o feedback visual será ocultado e o cronômetro de <strong>4:00 minutos</strong> será iniciado.
+                            </p>
+                        </div>
+                        <button onclick="teacoStartOfficialTest()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                            <span>Começar Teste TEACO-FF</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ETAPA 3: TESTE OFICIAL TEACO-FF (20 LINHAS x 25 COLUNAS = 500 ESTÍMULOS) -->
+            <section id="teaco-screen-test" class="hidden space-y-4 pb-10">
+                <!-- Barra Fixa no Topo com os Modelos-Alvo -->
+                <div class="exam-sheet rounded-2xl p-3 sm:p-4 border-2 border-emerald-700 sticky top-[64px] z-30 shadow-md">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 sm:gap-4">
+                            <div>
+                                <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-emerald-800 block">
+                                    Modelos-Alvo (Marque com /)
+                                </span>
+                                <span class="text-[11px] text-slate-500 hidden sm:inline">Clique para riscar · Clique novamente para desmarcar</span>
+                            </div>
+                            <div id="teaco-test-targets" class="flex items-center gap-2"></div>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <span id="teaco-test-marked-count" class="text-xs font-mono-num font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                                Marcados: 0
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Folha de Estímulos (500 figuras: 20 linhas x 25 colunas) -->
+                <div class="exam-sheet rounded-2xl p-3 sm:p-6 border border-slate-300 overflow-x-auto">
+                    <div id="teaco-test-sheet" class="min-w-[680px] space-y-1.5"></div>
+                </div>
+            </section>
+
+            <!-- ETAPA 4: RESULTADOS TEACO-FF -->
+            <section id="teaco-screen-results" class="hidden space-y-6 pb-12">
+                <div class="exam-sheet rounded-2xl p-6 sm:p-8 border border-slate-200">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6 mb-6">
+                        <div>
+                            <span id="teaco-result-reason" class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-xs uppercase tracking-wider mb-2">
+                                Avaliação Concluída
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Relatório TEACO-FF · Atenção Concentrada</h2>
+                            <p id="teaco-result-timestamp" class="text-xs sm:text-sm text-slate-500 mt-1"></p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2.5 no-print">
+                            <button onclick="window.print()" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-sm shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                <span>🖨️ Imprimir / PDF</span>
+                            </button>
+                            <button onclick="teacoStartTraining()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-sm shadow-xs transition flex items-center gap-2 cursor-pointer">
+                                <span>↻ Refazer TEACO-FF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Cards Oficiais TEACO-FF: Pontos Líquidos = A - E - O -->
+                    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
+                        <div class="col-span-2 lg:col-span-1 p-4 rounded-xl bg-slate-900 text-white border border-slate-800">
+                            <span class="text-xs font-bold uppercase tracking-wider text-blue-300 block">Pontos Líquidos</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="teaco-stat-net" class="text-3xl font-extrabold font-mono-num text-white">0</span>
+                            </div>
+                            <span class="text-[11px] text-slate-300 mt-1 block font-mono-num">P = A − E − O</span>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 block">Acertos (A)</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="teaco-stat-hits" class="text-3xl font-extrabold font-mono-num text-emerald-900">0</span>
+                            </div>
+                            <span class="text-[11px] text-emerald-700 mt-1 block">Alvos marcados</span>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-700 block">Erros (E)</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="teaco-stat-errors" class="text-3xl font-extrabold font-mono-num text-rose-900">0</span>
+                            </div>
+                            <span class="text-[11px] text-rose-700 mt-1 block">Distratores marcados</span>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-amber-800 block">Omissões (O)</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="teaco-stat-omissions" class="text-3xl font-extrabold font-mono-num text-amber-900">0</span>
+                            </div>
+                            <span class="text-[11px] text-amber-800 mt-1 block">Alvos pulados até parada</span>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 block">Tempo / Alcance</span>
+                            <div class="mt-1 flex items-baseline gap-1.5">
+                                <span id="teaco-stat-time" class="text-2xl font-extrabold font-mono-num text-indigo-900">00:00</span>
+                            </div>
+                            <span id="teaco-stat-reach" class="text-[11px] text-indigo-700 mt-1 block">Inspecionados: 0 / 500</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Modelos-Alvo da Sessão:</span>
+                            <div id="teaco-results-targets" class="flex items-center gap-2"></div>
+                        </div>
+                        <div class="text-xs text-slate-500">
+                            Total de alvos existentes na folha: <strong id="teaco-total-targets-sheet" class="text-slate-800">0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mapa Visual Completo da Grade (500 estímulos) -->
+                <div class="exam-sheet rounded-2xl p-4 sm:p-8 border border-slate-200 overflow-x-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-200">
+                        <div>
+                            <h3 class="text-lg sm:text-xl font-bold text-slate-900">Mapa Visual de Correção (500 Estímulos)</h3>
+                            <p class="text-xs sm:text-sm text-slate-500">Auditoria completa até o último estímulo marcado (linha pontilhada indica o ponto de parada).</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-3 text-xs font-medium">
+                            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-emerald-100 border-2 border-emerald-500"></span> Acerto (A)</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-rose-100 border-2 border-rose-500"></span> Erro (E)</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-amber-100 border-2 border-amber-500"></span> Omissão (O)</span>
+                            <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded bg-slate-50 border border-slate-200"></span> Não alcançado / Distrator</span>
+                        </div>
+                    </div>
+
+                    <div id="teaco-results-map" class="min-w-[680px] space-y-1.5"></div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- =========================================================================
+         TECLADO NUMÉRICO VIRTUAL FLUTUANTE (EXCLUSIVO DO BETA-III)
+         ========================================================================= -->
+    <div id="virtual-keypad" class="hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-300 shadow-[0_-8px_25px_-5px_rgba(0,0,0,0.1)] z-40 no-print">
+        <div class="max-w-3xl mx-auto px-3 py-2.5 sm:py-3">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-2 px-1">
+                <span>Teclado Numérico (Toque ou use teclas <strong>1–9</strong>)</span>
+                <span>Setas <strong>← →</strong> navegam · <strong>Backspace</strong> apaga</span>
+            </div>
+            <div class="grid grid-cols-11 gap-1 sm:gap-2">
+                <button type="button" onclick="betaHandleBackspace()" title="Voltar e Apagar" class="col-span-1 h-12 sm:h-14 rounded-xl bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 font-bold flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z"></path>
+                    </svg>
+                </button>
+                <button type="button" onclick="betaHandleDigit(1)" class="h-12 sm:h-14 rounded-xl bg-slate-900 hover:bg-blue-600 active:scale-95 text-white font-mono-num font-bold text-lg sm:text-xl shadow-xs transition cursor-pointer">1</button>
+                <button type="button" onclick="betaHandleDigit(2)" class="h-12 sm:h-14 rounded-xl bg-slate-900 hover:bg-blue-600 active:scale-95 text-white font-mono-num font-bold text-lg sm:text-xl shadow-xs transition cursor-pointer">2</button>
+                <button type="button" onclick="betaHandleDigit(3)" class="h-12 sm:h-14 rounded-xl bg-slate-900 hover:bg-blue-600 active:scale-95 text-white font-mono-num font-bold text-lg sm:text-xl shadow-xs transition cursor-pointer">3</button>
+                <button type="button" onclick="betaHandleDigit(4)" class="h-12 sm:h-14 rounded-xl bg-slate-900 hover:bg-blue-600 active:scale-95 text-white font-mono-num font-bold text-lg sm:text-xl shadow-xs transition cursor-pointer">4</button>
+                <button type="button" onclick="betaHandleDigit(5)" class="h-12 sm:h-14 rounded-xl bg-slate-900 hover:bg-blue-600 active:scale-95 text-white font-mono-num font-bold text-lg sm:text-xl shadow-xs transition cursor-pointer">5</button>
+                <button type="button" onclick="betaHandleDigit(6)" class="h-12 sm:h-14 rounded-xl bg-slate-900 hover:bg-blue-600 active:scale-95 text-white font-mono-num font-bold text-lg sm:text-xl shadow-xs transition cursor-pointer">6</button>
+                <button type="button" onclick="betaHandleDigit(7)" class="h-12 sm:h-14 rounded-xl bg-slate-900 hover:bg-blue-600 active:scale-95 text-white font-mono-num font-bold text-lg sm:text-xl shadow-xs transition cursor-pointer">7</button>
+                <button type="button" onclick="betaHandleDigit(8)" class="h-12 sm:h-14 rounded-xl bg-slate-900 hover:bg-blue-600 active:scale-95 text-white font-mono-num font-bold text-lg sm:text-xl shadow-xs transition cursor-pointer">8</button>
+                <button type="button" onclick="betaHandleDigit(9)" class="h-12 sm:h-14 rounded-xl bg-slate-900 hover:bg-blue-600 active:scale-95 text-white font-mono-num font-bold text-lg sm:text-xl shadow-xs transition cursor-pointer">9</button>
+                <button type="button" onclick="betaMoveCursor(1)" title="Próximo Campo" class="col-span-1 h-12 sm:h-14 rounded-xl bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 font-bold flex items-center justify-center transition cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL DE CONFIRMAÇÃO CUSTOMIZADO (SEM alert/confirm)
+         ========================================================================= -->
+    <div id="custom-modal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-2">Confirmar Ação</h3>
+            <p id="modal-body" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
+            <div class="flex justify-end gap-2.5">
+                <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition cursor-pointer">
+                    Cancelar
+                </button>
+                <button id="modal-confirm-btn" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-xs transition cursor-pointer">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MOTOR JAVASCRIPT UNIFICADO (HUB + BETA-III + TEACO-FF)
+         ========================================================================= -->
+    <script>
+        /* =====================================================================
+           1. DEFINIÇÃO VETORIAL SVG DOS SÍMBOLOS DO BETA-III (1 A 9)
+           ===================================================================== */
+        const BETA_SYMBOLS = {
+            1: `<svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 stroke-slate-900" fill="none" stroke-width="3.2" stroke-linecap="round"><line x1="20" y1="8" x2="20" y2="32" /></svg>`,
+            2: `<svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 stroke-slate-900" fill="none" stroke-width="3.2" stroke-linecap="round"><line x1="8" y1="20" x2="32" y2="20" /></svg>`,
+            3: `<svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 stroke-slate-900" fill="none" stroke-width="3.2" stroke-linecap="round"><line x1="20" y1="8" x2="20" y2="32" /><line x1="8" y1="20" x2="32" y2="20" /></svg>`,
+            4: `<svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 stroke-slate-900" fill="none" stroke-width="3.2"><circle cx="20" cy="20" r="11" /></svg>`,
+            5: `<svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 stroke-slate-900" fill="none" stroke-width="3.2" stroke-linejoin="round"><polygon points="20,8 32,31 8,31" /></svg>`,
+            6: `<svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 stroke-slate-900" fill="none" stroke-width="3.2" stroke-linejoin="round"><rect x="9" y="9" width="22" height="22" /></svg>`,
+            7: `<svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 stroke-slate-900" fill="none" stroke-width="3.2" stroke-linecap="round"><line x1="9" y1="15" x2="31" y2="15" /><line x1="9" y1="25" x2="31" y2="25" /></svg>`,
+            8: `<svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 stroke-slate-900" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9,11 20,30 31,11" /></svg>`,
+            9: `<svg viewBox="0 0 40 40" class="w-6 h-6 sm:w-7 sm:h-7 stroke-slate-900" fill="none" stroke-width="3.2" stroke-linecap="round"><line x1="10" y1="10" x2="30" y2="30" /><line x1="30" y1="10" x2="10" y2="30" /></svg>`
+        };
+
+        /* =====================================================================
+           2. GERADOR VETORIAL PARAMÉTRICO DE FIGURAS/CARINHAS DO TEACO-FF
+           Combinações:
+           - shape: 'circle' | 'square' | 'triangle' (3 formatos)
+           - eyes:  'dots' | 'bars' | 'hollow'     (3 tipos de olhos)
+           - mouth: 'smile' | 'flat' | 'frown'     (3 tipos de boca)
+           Total = 27 estímulos geométricos distintos e nítidos!
+           ===================================================================== */
+        const TEACO_SHAPES = ['circle', 'square', 'triangle'];
+        const TEACO_EYES = ['dots', 'bars', 'hollow'];
+        const TEACO_MOUTHS = ['smile', 'flat', 'frown'];
+
+        function buildAllTeacoVariants() {
+            const list = [];
+            let id = 0;
+            for (const shape of TEACO_SHAPES) {
+                for (const eyes of TEACO_EYES) {
+                    for (const mouth of TEACO_MOUTHS) {
+                        list.push({ id: id++, shape, eyes, mouth });
+                    }
+                }
+            }
+            return list;
+        }
+
+        const ALL_TEACO_VARIANTS = buildAllTeacoVariants();
+
+        function renderTeacoFaceSVG(variant, sizeClass = 'w-6 h-6 sm:w-7 sm:h-7') {
+            const isTri = variant.shape === 'triangle';
+            const eyeY = isTri ? 20 : 15;
+            const mouthY = isTri ? 27.5 : 25.5;
+
+            let headSvg = '';
+            if (variant.shape === 'circle') {
+                headSvg = `<circle cx="20" cy="20" r="15" />`;
+            } else if (variant.shape === 'square') {
+                headSvg = `<rect x="6" y="6" width="28" height="28" rx="2.5" />`;
+            } else {
+                headSvg = `<polygon points="20,4 36,34 4,34" />`;
+            }
+
+            let eyesSvg = '';
+            if (variant.eyes === 'dots') {
+                eyesSvg = `
+                    <circle cx="14.5" cy="${eyeY}" r="1.9" fill="#0f172a" stroke="none" />
+                    <circle cx="25.5" cy="${eyeY}" r="1.9" fill="#0f172a" stroke="none" />
+                `;
+            } else if (variant.eyes === 'bars') {
+                eyesSvg = `
+                    <line x1="12.5" y1="${eyeY}" x2="16.5" y2="${eyeY}" />
+                    <line x1="23.5" y1="${eyeY}" x2="27.5" y2="${eyeY}" />
+                `;
+            } else {
+                eyesSvg = `
+                    <circle cx="14.5" cy="${eyeY}" r="2.3" fill="#ffffff" />
+                    <circle cx="25.5" cy="${eyeY}" r="2.3" fill="#ffffff" />
+                `;
+            }
+
+            let mouthSvg = '';
+            if (variant.mouth === 'smile') {
+                mouthSvg = `<path d="M 14 ${mouthY - 1.5} Q 20 ${mouthY + 4} 26 ${mouthY - 1.5}" />`;
+            } else if (variant.mouth === 'flat') {
+                mouthSvg = `<line x1="14" y1="${mouthY}" x2="26" y2="${mouthY}" />`;
+            } else {
+                mouthSvg = `<path d="M 14 ${mouthY + 2} Q 20 ${mouthY - 3.5} 26 ${mouthY + 2}" />`;
+            }
+
+            return `
+                <svg viewBox="0 0 40 40" class="${sizeClass} stroke-slate-900" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    ${headSvg}
+                    ${eyesSvg}
+                    ${mouthSvg}
+                </svg>
+            `;
+        }
+
+        const SLASH_OVERLAY_SVG = `
+            <div class="teaco-slash">
+                <svg viewBox="0 0 40 40" class="w-full h-full stroke-blue-600" fill="none" stroke-width="3.2" stroke-linecap="round">
+                    <line x1="8" y1="32" x2="32" y2="8" />
+                </svg>
+            </div>
+        `;
+
+        /* =====================================================================
+           3. ESTADO GLOBAL E CONTROLE DE NAVEGAÇÃO DO HUB
+           ===================================================================== */
+        const BETA_DURATION = 120;      // 2:00 minutos
+        const BETA_TRAIN_TOTAL = 20;    // 4 exemplos + 16 treináveis
+        const BETA_TRAIN_EXAMPLES = 4;
+        const BETA_TEST_TOTAL = 140;    // 3 exemplos + 137 avaliáveis
+        const BETA_TEST_EXAMPLES = 3;
+        const BETA_COLS_PER_ROW = 20;
+
+        const TEACO_DURATION = 240;     // 4:00 minutos
+        const TEACO_ROWS = 20;
+        const TEACO_COLS = 25;
+        const TEACO_TOTAL = TEACO_ROWS * TEACO_COLS; // 500 estímulos
+
+        const appState = {
+            activeTest: null, // null (hub) | 'beta3' | 'teaco'
+            stage: 'hub',     // 'hub' | 'instructions' | 'training' | 'test' | 'results'
+            mode: 'timed',    // 'timed' | 'free'
+            timeRemaining: 0,
+            timeElapsed: 0,
+            timerInterval: null,
+
+            // Estado BETA-III
+            betaTrainSeq: [],
+            betaTrainAns: [],
+            betaTrainCursor: BETA_TRAIN_EXAMPLES,
+            betaTestSeq: [],
+            betaTestAns: [],
+            betaTestCursor: BETA_TEST_EXAMPLES,
+
+            // Estado TEACO-FF
+            teacoTargetIds: [],     // 3 modelos-alvo distintos por sessão (fidelidade clássica TEACO-FF)
+            teacoTrainItems: [],
+            teacoTrainMarks: [],
+            teacoTestItems: [],     // array de variantId (length 500)
+            teacoTestMarks: []      // array de boolean (length 500)
+        };
+
+        /**
+         * Seleciona um teste a partir do Hub inicial
+         */
+        function selectTest(testKey) {
+            stopTimer();
+            appState.activeTest = testKey;
+
+            document.getElementById('view-hub').classList.add('hidden');
+            document.getElementById('module-beta3').classList.toggle('hidden', testKey !== 'beta3');
+            document.getElementById('module-teaco').classList.toggle('hidden', testKey !== 'teaco');
+
+            // Atualiza cabeçalho
+            const logo = document.getElementById('header-logo-badge');
+            const title = document.getElementById('header-title');
+            const subtitle = document.getElementById('header-subtitle');
+            const stepsNav = document.getElementById('header-steps-nav');
+            const btnSwitch = document.getElementById('btn-switch-test');
+
+            stepsNav.classList.remove('hidden');
+            stepsNav.classList.add('flex');
+            btnSwitch.classList.remove('hidden');
+            btnSwitch.classList.add('flex');
+
+            if (testKey === 'beta3') {
+                logo.textContent = 'β3';
+                logo.className = 'w-10 h-10 rounded-xl bg-slate-900 group-hover:bg-blue-600 text-white flex items-center justify-center font-extrabold text-base shadow-xs transition-colors';
+                title.textContent = 'BETA-III · Subteste Códigos';
+                subtitle.textContent = 'Velocidade de Processamento e Memória Associativa';
+                renderBetaKey('beta-instruction-key', true);
+            } else {
+                logo.textContent = 'TC';
+                logo.className = 'w-10 h-10 rounded-xl bg-emerald-700 group-hover:bg-emerald-600 text-white flex items-center justify-center font-extrabold text-base shadow-xs transition-colors';
+                title.textContent = 'TEACO-FF · Atenção Concentrada';
+                subtitle.textContent = 'Atenção Seletiva, Sustentada e Discriminação Visual';
+                renderTeacoInstructionSamples();
+            }
+
+            setExamMode('timed');
+            switchStage('instructions');
+        }
+
+        /**
+         * Volta ao Menu Principal (com confirmação se estiver em meio a um teste ativo)
+         */
+        function requestGoHome() {
+            if (appState.activeTest === null) return;
+
+            if (appState.stage === 'test') {
+                openModal(
+                    'Voltar ao Menu Principal?',
+                    'O teste em andamento será interrompido e o progresso atual não será salvo. Deseja retornar ao seletor de testes?',
+                    'Sim, Voltar ao Menu',
+                    goHomeImmediate
+                );
+            } else {
+                goHomeImmediate();
+            }
+        }
+
+        function goHomeImmediate() {
+            closeModal();
+            stopTimer();
+            appState.activeTest = null;
+            appState.stage = 'hub';
+
+            document.getElementById('view-hub').classList.remove('hidden');
+            document.getElementById('module-beta3').classList.add('hidden');
+            document.getElementById('module-teaco').classList.add('hidden');
+            document.getElementById('virtual-keypad').classList.add('hidden');
+
+            // Restaura cabeçalho padrão do Hub
+            const logo = document.getElementById('header-logo-badge');
+            logo.textContent = 'Ψ';
+            logo.className = 'w-10 h-10 rounded-xl bg-slate-900 group-hover:bg-blue-600 text-white flex items-center justify-center font-extrabold text-base shadow-xs transition-colors';
+            document.getElementById('header-title').textContent = 'Central de Simulados Psicotécnicos';
+            document.getElementById('header-subtitle').textContent = 'Avaliação Cognitiva, Atenção Concentrada e Velocidade';
+
+            document.getElementById('header-mode-badge').classList.add('hidden');
+            document.getElementById('header-steps-nav').classList.add('hidden');
+            document.getElementById('header-steps-nav').classList.remove('flex');
+            document.getElementById('header-timer-box').classList.add('hidden');
+            document.getElementById('header-timer-box').classList.remove('flex');
+            document.getElementById('btn-switch-test').classList.add('hidden');
+            document.getElementById('btn-switch-test').classList.remove('flex');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setExamMode(mode) {
+            appState.mode = mode;
+            const badge = document.getElementById('header-mode-badge');
+            badge.classList.remove('hidden');
+            badge.classList.add('inline-flex');
+
+            if (appState.activeTest === 'beta3') {
+                const btnT = document.getElementById('beta-btn-timed');
+                const btnF = document.getElementById('beta-btn-free');
+                if (mode === 'timed') {
+                    btnT.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white border border-blue-400 transition cursor-pointer';
+                    btnF.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+                    badge.textContent = 'Oficial (2:00)';
+                    badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200';
+                } else {
+                    btnF.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white border border-blue-400 transition cursor-pointer';
+                    btnT.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+                    badge.textContent = 'Modo Livre';
+                    badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+                }
+            } else if (appState.activeTest === 'teaco') {
+                const btnT = document.getElementById('teaco-btn-timed');
+                const btnF = document.getElementById('teaco-btn-free');
+                if (mode === 'timed') {
+                    btnT.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white border border-emerald-400 transition cursor-pointer';
+                    btnF.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+                    badge.textContent = 'Oficial (4:00)';
+                    badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                } else {
+                    btnF.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white border border-emerald-400 transition cursor-pointer';
+                    btnT.className = 'px-3.5 py-2 rounded-xl text-sm font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition cursor-pointer';
+                    badge.textContent = 'Modo Livre';
+                    badge.className = 'inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+                }
+            }
+        }
+
+        function switchStage(stageName) {
+            appState.stage = stageName;
+            const prefix = appState.activeTest === 'beta3' ? 'beta' : 'teaco';
+            const stages = ['instructions', 'training', 'test', 'results'];
+
+            stages.forEach(s => {
+                const el = document.getElementById(`${prefix}-screen-${s}`);
+                if (el) el.classList.toggle('hidden', s !== stageName);
+            });
+
+            // Atualiza pílulas de progresso
+            const orderMap = { instructions: 1, training: 2, test: 3, results: 4 };
+            const current = orderMap[stageName];
+            for (let i = 1; i <= 4; i++) {
+                const pill = document.getElementById(`step-pill-${i}`);
+                if (i === current) {
+                    pill.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-slate-900 text-white transition-colors';
+                } else if (i < current) {
+                    pill.className = 'px-2.5 py-1.5 rounded-lg font-semibold bg-emerald-100 text-emerald-800 transition-colors';
+                } else {
+                    pill.className = 'px-2.5 py-1.5 rounded-lg font-medium text-slate-500 bg-slate-100 transition-colors';
+                }
+            }
+
+            // Teclado numérico apenas para BETA-III no treino/teste
+            const showKeypad = appState.activeTest === 'beta3' && (stageName === 'training' || stageName === 'test');
+            document.getElementById('virtual-keypad').classList.toggle('hidden', !showKeypad);
+
+            // Cronômetro visível apenas na etapa 'test'
+            const timerBox = document.getElementById('header-timer-box');
+            if (stageName === 'test') {
+                timerBox.classList.remove('hidden');
+                timerBox.classList.add('flex');
+            } else {
+                timerBox.classList.add('hidden');
+                timerBox.classList.remove('flex');
+            }
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* =====================================================================
+           4. CRONÔMETRO UNIFICADO E MODAL DE CONFIRMAÇÃO
+           ===================================================================== */
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function startTimer(durationSeconds, onExpireCallback) {
+            stopTimer();
+            appState.timeRemaining = durationSeconds;
+            appState.timeElapsed = 0;
+
+            const timerDisplay = document.getElementById('timer-display');
+            const timerText = document.getElementById('timer-text');
+            timerDisplay.classList.remove('timer-urgent');
+
+            if (appState.mode === 'free') {
+                timerText.textContent = '00:00';
+                appState.timerInterval = setInterval(() => {
+                    appState.timeElapsed++;
+                    timerText.textContent = formatTime(appState.timeElapsed);
+                }, 1000);
+            } else {
+                timerText.textContent = formatTime(appState.timeRemaining);
+                appState.timerInterval = setInterval(() => {
+                    appState.timeRemaining--;
+                    appState.timeElapsed++;
+                    timerText.textContent = formatTime(Math.max(0, appState.timeRemaining));
+
+                    if (appState.timeRemaining <= 15 && appState.timeRemaining > 0) {
+                        timerDisplay.classList.add('timer-urgent');
+                    }
+
+                    if (appState.timeRemaining <= 0) {
+                        stopTimer();
+                        onExpireCallback();
+                    }
+                }, 1000);
+            }
+        }
+
+        function stopTimer() {
+            if (appState.timerInterval) {
+                clearInterval(appState.timerInterval);
+                appState.timerInterval = null;
+            }
+        }
+
+        function openModal(title, body, confirmLabel, onConfirm) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-body').textContent = body;
+            const btn = document.getElementById('modal-confirm-btn');
+            btn.textContent = confirmLabel;
+            btn.onclick = () => {
+                closeModal();
+                onConfirm();
+            };
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        function requestFinishEarly() {
+            openModal(
+                'Encerrar Teste Agora?',
+                'Ainda resta tempo disponível. Deseja finalizar a avaliação agora e gerar seu relatório de desempenho?',
+                'Sim, Finalizar',
+                () => {
+                    if (appState.activeTest === 'beta3') {
+                        betaFinishTest('Encerrado manualmente pelo candidato');
+                    } else if (appState.activeTest === 'teaco') {
+                        teacoFinishTest('Encerrado manualmente pelo candidato');
+                    }
+                }
+            );
+        }
+
+        /* =====================================================================
+           5. LÓGICA COMPLETA DO BETA-III (SUBTESTE CÓDIGOS)
+           ===================================================================== */
+        function generateBalancedBetaSequence(length) {
+            const seq = [];
+            let pool = [];
+            while (seq.length < length) {
+                if (pool.length === 0) {
+                    pool = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+                    for (let i = pool.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [pool[i], pool[j]] = [pool[j], pool[i]];
+                    }
+                    if (seq.length > 0 && pool[0] === seq[seq.length - 1]) {
+                        [pool[0], pool[pool.length - 1]] = [pool[pool.length - 1], pool[0]];
+                    }
+                }
+                seq.push(pool.shift());
+            }
+            return seq;
+        }
+
+        function renderBetaKey(containerId, compact = false) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+            for (let num = 1; num <= 9; num++) {
+                const cell = document.createElement('div');
+                cell.className = 'code-cell rounded-lg overflow-hidden bg-white flex flex-col items-center';
+                cell.innerHTML = `
+                    <div class="code-cell-top w-full ${compact ? 'py-1' : 'py-1.5 sm:py-2'} flex items-center justify-center">
+                        ${BETA_SYMBOLS[num]}
+                    </div>
+                    <div class="w-full ${compact ? 'py-0.5 text-sm' : 'py-1 sm:py-1.5 text-base sm:text-lg'} font-mono-num font-extrabold text-slate-900 text-center bg-white">
+                        ${num}
+                    </div>
+                `;
+                container.appendChild(cell);
+            }
+        }
+
+        function betaStartTraining() {
+            appState.betaTrainSeq = generateBalancedBetaSequence(BETA_TRAIN_TOTAL);
+            appState.betaTrainAns = new Array(BETA_TRAIN_TOTAL).fill(null);
+            for (let i = 0; i < BETA_TRAIN_EXAMPLES; i++) {
+                appState.betaTrainAns[i] = appState.betaTrainSeq[i];
+            }
+            appState.betaTrainCursor = BETA_TRAIN_EXAMPLES;
+
+            renderBetaKey('beta-training-key');
+            betaRenderTrainingGrid();
+            betaUpdateTrainingProgress();
+            switchStage('training');
+        }
+
+        function betaRenderTrainingGrid() {
+            const grid = document.getElementById('beta-training-grid');
+            grid.innerHTML = '';
+
+            appState.betaTrainSeq.forEach((correctDigit, idx) => {
+                const isExample = idx < BETA_TRAIN_EXAMPLES;
+                const isActive = idx === appState.betaTrainCursor;
+                const userVal = appState.betaTrainAns[idx];
+
+                const cell = document.createElement('div');
+                cell.className = `code-cell rounded-lg overflow-hidden bg-white flex flex-col items-center ${
+                    isExample ? 'code-cell-example cursor-default' : 'cursor-pointer hover:border-blue-500'
+                } ${isActive ? 'code-cell-active' : ''}`;
+
+                if (!isExample) {
+                    cell.onclick = () => {
+                        appState.betaTrainCursor = idx;
+                        betaRenderTrainingGrid();
+                    };
+                }
+
+                let bottomColor = 'text-slate-900';
+                if (!isExample && userVal !== null) {
+                    bottomColor = userVal === correctDigit ? 'text-emerald-700 bg-emerald-50/70' : 'text-rose-600 bg-rose-50/70';
+                }
+
+                cell.innerHTML = `
+                    <div class="code-cell-top w-full py-2 flex items-center justify-center relative">
+                        ${isExample ? '<span class="absolute top-0.5 left-1 text-[9px] font-bold uppercase text-slate-400">Ex</span>' : ''}
+                        ${BETA_SYMBOLS[correctDigit]}
+                    </div>
+                    <div class="code-cell-bottom w-full h-10 sm:h-11 flex items-center justify-center font-mono-num font-bold text-lg sm:text-xl ${bottomColor}">
+                        ${userVal !== null ? userVal : ''}
+                    </div>
+                `;
+                grid.appendChild(cell);
+            });
+        }
+
+        function betaUpdateTrainingProgress() {
+            let filled = 0;
+            let hits = 0;
+            const practiceTotal = BETA_TRAIN_TOTAL - BETA_TRAIN_EXAMPLES;
+            for (let i = BETA_TRAIN_EXAMPLES; i < BETA_TRAIN_TOTAL; i++) {
+                if (appState.betaTrainAns[i] !== null) {
+                    filled++;
+                    if (appState.betaTrainAns[i] === appState.betaTrainSeq[i]) hits++;
+                }
+            }
+            document.getElementById('beta-training-progress').textContent = `${filled} / ${practiceTotal} preenchidos`;
+            const fb = document.getElementById('beta-training-feedback');
+            if (filled === practiceTotal) {
+                fb.innerHTML = `Aquecimento finalizado! Você acertou <strong>${hits} de ${practiceTotal}</strong> itens. Inicie o teste oficial quando estiver pronto.`;
+            } else {
+                fb.textContent = `Pratique nos quadros acima (${practiceTotal - filled} restantes) e clique no botão ao lado para iniciar.`;
+            }
+        }
+
+        function betaStartOfficialTest() {
+            appState.betaTestSeq = generateBalancedBetaSequence(BETA_TEST_TOTAL);
+            appState.betaTestAns = new Array(BETA_TEST_TOTAL).fill(null);
+            for (let i = 0; i < BETA_TEST_EXAMPLES; i++) {
+                appState.betaTestAns[i] = appState.betaTestSeq[i];
+            }
+            appState.betaTestCursor = BETA_TEST_EXAMPLES;
+
+            renderBetaKey('beta-test-key');
+            betaRenderTestGrid();
+            betaUpdateTestProgress();
+            switchStage('test');
+            startTimer(BETA_DURATION, () => betaFinishTest('Tempo Oficial Esgotado (02:00)'));
+        }
+
+        function betaRenderTestGrid() {
+            const container = document.getElementById('beta-test-rows');
+            container.innerHTML = '';
+            const totalRows = Math.ceil(BETA_TEST_TOTAL / BETA_COLS_PER_ROW);
+
+            for (let r = 0; r < totalRows; r++) {
+                const rowWrapper = document.createElement('div');
+                rowWrapper.className = 'space-y-1.5';
+
+                const startIdx = r * BETA_COLS_PER_ROW;
+                const endIdx = Math.min(startIdx + BETA_COLS_PER_ROW, BETA_TEST_TOTAL);
+
+                const rowLabel = document.createElement('div');
+                rowLabel.className = 'flex items-center justify-between text-[11px] font-semibold text-slate-400 px-0.5';
+                rowLabel.innerHTML = `<span>Linha ${r + 1}</span><span>Itens ${startIdx + 1} – ${endIdx}</span>`;
+                rowWrapper.appendChild(rowLabel);
+
+                const rowGrid = document.createElement('div');
+                rowGrid.className = 'grid gap-1 sm:gap-1.5';
+                rowGrid.style.gridTemplateColumns = window.innerWidth >= 1024 ? 'repeat(20, minmax(0, 1fr))' : 'repeat(10, minmax(0, 1fr))';
+
+                for (let idx = startIdx; idx < endIdx; idx++) {
+                    const correctDigit = appState.betaTestSeq[idx];
+                    const isExample = idx < BETA_TEST_EXAMPLES;
+                    const isActive = idx === appState.betaTestCursor;
+                    const userVal = appState.betaTestAns[idx];
+
+                    const cell = document.createElement('div');
+                    cell.id = `beta-test-cell-${idx}`;
+                    cell.className = `code-cell rounded-md overflow-hidden bg-white flex flex-col items-center ${
+                        isExample ? 'code-cell-example cursor-default' : 'cursor-pointer hover:border-blue-500'
+                    } ${isActive ? 'code-cell-active' : ''}`;
+
+                    if (!isExample) {
+                        cell.onclick = () => {
+                            appState.betaTestCursor = idx;
+                            betaUpdateActiveCell();
+                        };
+                    }
+
+                    cell.innerHTML = `
+                        <div class="code-cell-top w-full py-1.5 flex items-center justify-center relative">
+                            ${isExample ? '<span class="absolute top-0 left-0.5 text-[8px] font-bold uppercase text-slate-400">Ex</span>' : ''}
+                            ${BETA_SYMBOLS[correctDigit]}
+                        </div>
+                        <div id="beta-test-val-${idx}" class="code-cell-bottom w-full h-9 sm:h-10 flex items-center justify-center font-mono-num font-bold text-base sm:text-lg text-slate-900">
+                            ${userVal !== null ? userVal : ''}
+                        </div>
+                    `;
+                    rowGrid.appendChild(cell);
+                }
+
+                rowWrapper.appendChild(rowGrid);
+                container.appendChild(rowWrapper);
+            }
+        }
+
+        function betaUpdateActiveCell() {
+            document.querySelectorAll('#beta-test-rows .code-cell-active').forEach(el => el.classList.remove('code-cell-active'));
+            const activeEl = document.getElementById(`beta-test-cell-${appState.betaTestCursor}`);
+            if (activeEl) {
+                activeEl.classList.add('code-cell-active');
+                const rect = activeEl.getBoundingClientRect();
+                if (rect.top < 185 || rect.bottom > window.innerHeight - 125) {
+                    activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            }
+        }
+
+        function betaUpdateTestProgress() {
+            let answered = 0;
+            for (let i = BETA_TEST_EXAMPLES; i < BETA_TEST_TOTAL; i++) {
+                if (appState.betaTestAns[i] !== null) answered++;
+            }
+            document.getElementById('beta-test-progress').textContent = `Respondidos: ${answered} / ${BETA_TEST_TOTAL - BETA_TEST_EXAMPLES}`;
+        }
+
+        function betaHandleDigit(digit) {
+            if (appState.activeTest !== 'beta3') return;
+
+            if (appState.stage === 'training') {
+                const idx = appState.betaTrainCursor;
+                if (idx >= BETA_TRAIN_EXAMPLES && idx < BETA_TRAIN_TOTAL) {
+                    appState.betaTrainAns[idx] = digit;
+                    if (appState.betaTrainCursor < BETA_TRAIN_TOTAL - 1) appState.betaTrainCursor++;
+                    betaRenderTrainingGrid();
+                    betaUpdateTrainingProgress();
+                }
+            } else if (appState.stage === 'test') {
+                const idx = appState.betaTestCursor;
+                if (idx >= BETA_TEST_EXAMPLES && idx < BETA_TEST_TOTAL) {
+                    appState.betaTestAns[idx] = digit;
+                    const valEl = document.getElementById(`beta-test-val-${idx}`);
+                    if (valEl) valEl.textContent = digit;
+                    betaUpdateTestProgress();
+
+                    if (appState.betaTestCursor < BETA_TEST_TOTAL - 1) {
+                        appState.betaTestCursor++;
+                        betaUpdateActiveCell();
+                    } else if (appState.betaTestAns.slice(BETA_TEST_EXAMPLES).every(v => v !== null)) {
+                        betaFinishTest('Todos os 137 itens foram preenchidos!');
+                    }
+                }
+            }
+        }
+
+        function betaHandleBackspace() {
+            if (appState.activeTest !== 'beta3') return;
+
+            if (appState.stage === 'training') {
+                const idx = appState.betaTrainCursor;
+                if (appState.betaTrainAns[idx] !== null && idx >= BETA_TRAIN_EXAMPLES) {
+                    appState.betaTrainAns[idx] = null;
+                } else if (idx > BETA_TRAIN_EXAMPLES) {
+                    appState.betaTrainCursor--;
+                    appState.betaTrainAns[appState.betaTrainCursor] = null;
+                }
+                betaRenderTrainingGrid();
+                betaUpdateTrainingProgress();
+            } else if (appState.stage === 'test') {
+                const idx = appState.betaTestCursor;
+                if (appState.betaTestAns[idx] !== null && idx >= BETA_TEST_EXAMPLES) {
+                    appState.betaTestAns[idx] = null;
+                    const valEl = document.getElementById(`beta-test-val-${idx}`);
+                    if (valEl) valEl.textContent = '';
+                } else if (idx > BETA_TEST_EXAMPLES) {
+                    appState.betaTestCursor--;
+                    appState.betaTestAns[appState.betaTestCursor] = null;
+                    const prevEl = document.getElementById(`beta-test-val-${appState.betaTestCursor}`);
+                    if (prevEl) prevEl.textContent = '';
+                }
+                betaUpdateTestProgress();
+                betaUpdateActiveCell();
+            }
+        }
+
+        function betaMoveCursor(delta) {
+            if (appState.activeTest !== 'beta3') return;
+
+            if (appState.stage === 'training') {
+                const next = appState.betaTrainCursor + delta;
+                if (next >= BETA_TRAIN_EXAMPLES && next < BETA_TRAIN_TOTAL) {
+                    appState.betaTrainCursor = next;
+                    betaRenderTrainingGrid();
+                }
+            } else if (appState.stage === 'test') {
+                const next = appState.betaTestCursor + delta;
+                if (next >= BETA_TEST_EXAMPLES && next < BETA_TEST_TOTAL) {
+                    appState.betaTestCursor = next;
+                    betaUpdateActiveCell();
+                }
+            }
+        }
+
+        function betaFinishTest(reason) {
+            stopTimer();
+            let lastAttempted = BETA_TEST_EXAMPLES - 1;
+            for (let i = BETA_TEST_EXAMPLES; i < BETA_TEST_TOTAL; i++) {
+                if (appState.betaTestAns[i] !== null) lastAttempted = i;
+            }
+
+            let correct = 0;
+            let wrong = 0;
+            let skipped = 0;
+            let unreached = 0;
+
+            for (let i = BETA_TEST_EXAMPLES; i < BETA_TEST_TOTAL; i++) {
+                const ans = appState.betaTestAns[i];
+                const corr = appState.betaTestSeq[i];
+                if (ans !== null) {
+                    if (ans === corr) correct++;
+                    else wrong++;
+                } else if (i < lastAttempted) {
+                    skipped++;
+                } else {
+                    unreached++;
+                }
+            }
+
+            const totalErrors = wrong + skipped;
+            const totalAttempted = correct + totalErrors;
+            const accuracy = totalAttempted > 0 ? Math.round((correct / totalAttempted) * 100) : 0;
+            const speed = Math.round((correct / Math.max(1, appState.timeElapsed)) * 60);
+
+            document.getElementById('beta-result-reason').textContent = reason;
+            const now = new Date();
+            document.getElementById('beta-result-timestamp').textContent =
+                `Realizado em ${now.toLocaleDateString('pt-BR')} às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · Modalidade: ${appState.mode === 'timed' ? 'Oficial (2 min)' : 'Modo Livre'}`;
+
+            document.getElementById('beta-stat-correct').textContent = correct;
+            document.getElementById('beta-stat-errors').textContent = totalErrors;
+            document.getElementById('beta-stat-skipped-note').textContent = `${wrong} incorretos + ${skipped} pulados`;
+            document.getElementById('beta-stat-unreached').textContent = unreached;
+            document.getElementById('beta-stat-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('beta-stat-speed').textContent = speed;
+            document.getElementById('beta-stat-time').textContent = `Tempo: ${formatTime(appState.timeElapsed)}`;
+
+            renderBetaKey('beta-results-key', true);
+            betaRenderResultsGabarito(lastAttempted);
+            switchStage('results');
+        }
+
+        function betaRenderResultsGabarito(lastAttempted) {
+            const container = document.getElementById('beta-results-grid');
+            container.innerHTML = '';
+            const totalRows = Math.ceil(BETA_TEST_TOTAL / BETA_COLS_PER_ROW);
+
+            for (let r = 0; r < totalRows; r++) {
+                const rowBlock = document.createElement('div');
+                rowBlock.className = 'print-break-inside space-y-1.5';
+
+                const startIdx = r * BETA_COLS_PER_ROW;
+                const endIdx = Math.min(startIdx + BETA_COLS_PER_ROW, BETA_TEST_TOTAL);
+
+                let rowHits = 0;
+                let rowEval = 0;
+                for (let idx = startIdx; idx < endIdx; idx++) {
+                    if (idx >= BETA_TEST_EXAMPLES) {
+                        rowEval++;
+                        if (appState.betaTestAns[idx] === appState.betaTestSeq[idx]) rowHits++;
+                    }
+                }
+
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between text-xs font-semibold text-slate-600';
+                header.innerHTML = `<span>Linha ${r + 1} (Itens ${startIdx + 1} a ${endIdx})</span><span class="font-mono-num text-slate-500">Acertos: ${rowHits}/${rowEval}</span>`;
+                rowBlock.appendChild(header);
+
+                const grid = document.createElement('div');
+                grid.className = 'grid gap-1';
+                grid.style.gridTemplateColumns = window.innerWidth >= 640 ? 'repeat(20, minmax(0, 1fr))' : 'repeat(10, minmax(0, 1fr))';
+
+                for (let idx = startIdx; idx < endIdx; idx++) {
+                    const corr = appState.betaTestSeq[idx];
+                    const ans = appState.betaTestAns[idx];
+                    const isEx = idx < BETA_TEST_EXAMPLES;
+
+                    let cardStyle = 'border-slate-200 bg-slate-50 opacity-75';
+                    let bottomHtml = `<span class="font-mono-num text-slate-400 text-xs">${corr}</span>`;
+
+                    if (isEx) {
+                        cardStyle = 'border-slate-400 bg-slate-100';
+                        bottomHtml = `<span class="font-mono-num font-bold text-slate-600 text-sm">${corr}</span>`;
+                    } else if (ans === corr) {
+                        cardStyle = 'border-emerald-500 bg-emerald-50';
+                        bottomHtml = `<span class="font-mono-num font-extrabold text-emerald-800 text-sm">${ans}</span>`;
+                    } else if (ans !== null) {
+                        cardStyle = 'border-rose-500 bg-rose-50';
+                        bottomHtml = `<div class="flex flex-col items-center leading-none"><span class="font-mono-num font-bold text-rose-600 line-through text-[10px]">${ans}</span><span class="font-mono-num font-extrabold text-slate-900 text-xs">${corr}</span></div>`;
+                    } else if (idx < lastAttempted) {
+                        cardStyle = 'border-amber-400 bg-amber-50';
+                        bottomHtml = `<div class="flex flex-col items-center leading-none"><span class="text-[8px] font-bold text-amber-700">PULOU</span><span class="font-mono-num font-extrabold text-slate-900 text-xs">${corr}</span></div>`;
+                    }
+
+                    const cell = document.createElement('div');
+                    cell.className = `border rounded-md overflow-hidden flex flex-col items-center ${cardStyle}`;
+                    cell.innerHTML = `
+                        <div class="w-full py-1 border-b border-inherit flex items-center justify-center bg-white/60">
+                            <div class="scale-75 origin-center">${BETA_SYMBOLS[corr]}</div>
+                        </div>
+                        <div class="w-full h-8 flex items-center justify-center">${bottomHtml}</div>
+                    `;
+                    grid.appendChild(cell);
+                }
+
+                rowBlock.appendChild(grid);
+                container.appendChild(rowBlock);
+            }
+        }
+
+        /* =====================================================================
+           6. LÓGICA COMPLETA DO TEACO-FF (ATENÇÃO CONCENTRADA)
+           ===================================================================== */
+        /**
+         * Sorteia 3 modelos-alvo distintos (padrão clássico de 3 estímulos-alvo no topo)
+         */
+        function pickTeacoTargets() {
+            const shuffled = [...ALL_TEACO_VARIANTS].sort(() => Math.random() - 0.5);
+            appState.teacoTargetIds = [shuffled[0].id, shuffled[1].id, shuffled[2].id];
+        }
+
+        /**
+         * Gera uma grade de estímulos misturando cerca de 36% de alvos reais e 64% de distratores
+         * (com ênfase em distratores sutis que compartilham formato ou expressão com os alvos)
+         */
+        function generateTeacoStimuliArray(count, targetIds) {
+            const targetSet = new Set(targetIds);
+            const targetVariants = targetIds.map(id => ALL_TEACO_VARIANTS[id]);
+
+            // Separa distratores de alta similaridade (mesma forma ou mesma boca/olhos que algum alvo)
+            const subtleDistractors = ALL_TEACO_VARIANTS.filter(v =>
+                !targetSet.has(v.id) &&
+                targetVariants.some(t => t.shape === v.shape || (t.eyes === v.eyes && t.mouth === v.mouth))
+            );
+            const otherDistractors = ALL_TEACO_VARIANTS.filter(v => !targetSet.has(v.id));
+
+            const result = [];
+            for (let i = 0; i < count; i++) {
+                const roll = Math.random();
+                if (roll < 0.36) {
+                    // ~36% alvos reais (aprox. 180 em 500)
+                    const chosenTarget = targetIds[Math.floor(Math.random() * targetIds.length)];
+                    result.push(chosenTarget);
+                } else if (roll < 0.82 && subtleDistractors.length > 0) {
+                    // ~46% distratores sutis (alta exigência de atenção seletiva)
+                    const d = subtleDistractors[Math.floor(Math.random() * subtleDistractors.length)];
+                    result.push(d.id);
+                } else {
+                    // ~18% distratores gerais
+                    const d = otherDistractors[Math.floor(Math.random() * otherDistractors.length)];
+                    result.push(d.id);
+                }
+            }
+            return result;
+        }
+
+        function renderTeacoTargetBadges(containerId, targetIds) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            container.innerHTML = '';
+            targetIds.forEach(id => {
+                const variant = ALL_TEACO_VARIANTS[id];
+                const box = document.createElement('div');
+                box.className = 'w-11 h-11 sm:w-12 sm:h-12 rounded-xl border-2 border-emerald-600 bg-white flex items-center justify-center shadow-xs';
+                box.innerHTML = renderTeacoFaceSVG(variant, 'w-7 h-7 sm:w-8 sm:h-8');
+                container.appendChild(box);
+            });
+        }
+
+        function renderTeacoInstructionSamples() {
+            pickTeacoTargets();
+            renderTeacoTargetBadges('teaco-instruction-targets', appState.teacoTargetIds);
+
+            const distContainer = document.getElementById('teaco-instruction-distractors');
+            distContainer.innerHTML = '';
+            const targetSet = new Set(appState.teacoTargetIds);
+            const sampleDistractors = ALL_TEACO_VARIANTS.filter(v => !targetSet.has(v.id)).slice(0, 3);
+            sampleDistractors.forEach(v => {
+                const box = document.createElement('div');
+                box.className = 'w-11 h-11 sm:w-12 sm:h-12 rounded-xl border border-slate-300 bg-white flex items-center justify-center opacity-85';
+                box.innerHTML = renderTeacoFaceSVG(v, 'w-7 h-7 sm:w-8 sm:h-8');
+                distContainer.appendChild(box);
+            });
+        }
+
+        function teacoStartTraining() {
+            if (appState.teacoTargetIds.length === 0) pickTeacoTargets();
+
+            appState.teacoTrainItems = generateTeacoStimuliArray(20, appState.teacoTargetIds);
+            appState.teacoTrainMarks = new Array(20).fill(false);
+
+            renderTeacoTargetBadges('teaco-training-targets', appState.teacoTargetIds);
+            teacoRenderTrainingGrid();
+            document.getElementById('teaco-training-feedback-box').textContent = '';
+            switchStage('training');
+        }
+
+        function teacoRenderTrainingGrid() {
+            const grid = document.getElementById('teaco-training-grid');
+            grid.innerHTML = '';
+            const targetSet = new Set(appState.teacoTargetIds);
+
+            appState.teacoTrainItems.forEach((variantId, idx) => {
+                const variant = ALL_TEACO_VARIANTS[variantId];
+                const isMarked = appState.teacoTrainMarks[idx];
+                const isTarget = targetSet.has(variantId);
+
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                let borderStyle = 'border-slate-300 bg-white';
+                if (isMarked) {
+                    borderStyle = isTarget
+                        ? 'border-emerald-500 bg-emerald-50 ring-2 ring-emerald-400/40'
+                        : 'border-rose-500 bg-rose-50 ring-2 ring-rose-400/40';
+                }
+
+                cell.className = `teaco-cell ${borderStyle}`;
+                cell.onclick = () => {
+                    appState.teacoTrainMarks[idx] = !appState.teacoTrainMarks[idx];
+                    const nowMarked = appState.teacoTrainMarks[idx];
+                    const fb = document.getElementById('teaco-training-feedback-box');
+                    if (nowMarked) {
+                        if (isTarget) {
+                            fb.innerHTML = `<span class="text-emerald-700 font-semibold">✓ Excelente! Essa figura corresponde exatamente a um dos modelos-alvo.</span>`;
+                        } else {
+                            fb.innerHTML = `<span class="text-rose-600 font-semibold">✕ Atenção! Essa figura é um distrator (observe a diferença nos olhos, boca ou formato). Clique novamente para desmarcar.</span>`;
+                        }
+                    } else {
+                        fb.textContent = '';
+                    }
+                    teacoRenderTrainingGrid();
+                };
+
+                cell.innerHTML = `
+                    ${renderTeacoFaceSVG(variant, 'w-7 h-7 sm:w-8 sm:h-8')}
+                    ${isMarked ? SLASH_OVERLAY_SVG : ''}
+                `;
+                grid.appendChild(cell);
+            });
+
+            // Atualiza contador de progresso no treino
+            const totalTargetsInTrain = appState.teacoTrainItems.filter(id => targetSet.has(id)).length;
+            const markedTargets = appState.teacoTrainItems.filter((id, i) => targetSet.has(id) && appState.teacoTrainMarks[i]).length;
+            document.getElementById('teaco-training-status').textContent =
+                `Alvos encontrados no treino: ${markedTargets} / ${totalTargetsInTrain}`;
+        }
+
+        function teacoStartOfficialTest() {
+            // Gera nova bateria de 500 estímulos mantendo os mesmos modelos-alvo apresentados
+            appState.teacoTestItems = generateTeacoStimuliArray(TEACO_TOTAL, appState.teacoTargetIds);
+            appState.teacoTestMarks = new Array(TEACO_TOTAL).fill(false);
+
+            renderTeacoTargetBadges('teaco-test-targets', appState.teacoTargetIds);
+            teacoRenderTestSheet();
+            teacoUpdateMarkedCounter();
+            switchStage('test');
+            startTimer(TEACO_DURATION, () => teacoFinishTest('Tempo Oficial Esgotado (04:00)'));
+        }
+
+        function teacoRenderTestSheet() {
+            const sheet = document.getElementById('teaco-test-sheet');
+            sheet.innerHTML = '';
+
+            for (let r = 0; r < TEACO_ROWS; r++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex items-center gap-1.5';
+
+                const rowNum = document.createElement('span');
+                rowNum.className = 'w-6 text-right font-mono-num text-[10px] font-bold text-slate-400 shrink-0';
+                rowNum.textContent = String(r + 1).padStart(2, '0');
+                rowDiv.appendChild(rowNum);
+
+                const cellsRow = document.createElement('div');
+                cellsRow.className = 'flex-1 grid gap-1';
+                cellsRow.style.gridTemplateColumns = `repeat(${TEACO_COLS}, minmax(0, 1fr))`;
+
+                for (let c = 0; c < TEACO_COLS; c++) {
+                    const idx = r * TEACO_COLS + c;
+                    const variant = ALL_TEACO_VARIANTS[appState.teacoTestItems[idx]];
+
+                    const cell = document.createElement('div');
+                    cell.id = `teaco-cell-${idx}`;
+                    cell.className = 'teaco-cell';
+                    cell.onclick = () => teacoToggleCell(idx);
+
+                    cell.innerHTML = `
+                        ${renderTeacoFaceSVG(variant, 'w-5 h-5 sm:w-6 sm:h-6')}
+                        <div id="teaco-slash-${idx}" class="hidden">${SLASH_OVERLAY_SVG}</div>
+                    `;
+                    cellsRow.appendChild(cell);
+                }
+
+                rowDiv.appendChild(cellsRow);
+                sheet.appendChild(rowDiv);
+            }
+        }
+
+        function teacoToggleCell(idx) {
+            if (appState.activeTest !== 'teaco' || appState.stage !== 'test') return;
+
+            appState.teacoTestMarks[idx] = !appState.teacoTestMarks[idx];
+            const isMarked = appState.teacoTestMarks[idx];
+
+            const cellEl = document.getElementById(`teaco-cell-${idx}`);
+            const slashEl = document.getElementById(`teaco-slash-${idx}`);
+
+            if (cellEl && slashEl) {
+                cellEl.classList.toggle('teaco-cell-marked', isMarked);
+                slashEl.classList.toggle('hidden', !isMarked);
+            }
+
+            teacoUpdateMarkedCounter();
+        }
+
+        function teacoUpdateMarkedCounter() {
+            const count = appState.teacoTestMarks.filter(Boolean).length;
+            document.getElementById('teaco-test-marked-count').textContent = `Marcados: ${count}`;
+        }
+
+        function teacoFinishTest(reason) {
+            stopTimer();
+            const targetSet = new Set(appState.teacoTargetIds);
+
+            // Ponto de parada oficial: índice do último estímulo marcado na folha
+            let lastMarkedIdx = -1;
+            for (let i = 0; i < TEACO_TOTAL; i++) {
+                if (appState.teacoTestMarks[i]) {
+                    lastMarkedIdx = i;
+                }
+            }
+
+            let hits = 0;       // A: alvos marcados
+            let errors = 0;     // E: distratores marcados
+            let omissions = 0;  // O: alvos não marcados até o último item marcado
+            let totalTargetsInSheet = 0;
+
+            for (let i = 0; i < TEACO_TOTAL; i++) {
+                const isTarget = targetSet.has(appState.teacoTestItems[i]);
+                const isMarked = appState.teacoTestMarks[i];
+
+                if (isTarget) totalTargetsInSheet++;
+
+                if (isMarked) {
+                    if (isTarget) hits++;
+                    else errors++;
+                } else if (i <= lastMarkedIdx && isTarget) {
+                    omissions++;
+                }
+            }
+
+            // Fórmula oficial TEACO-FF: P = A - E - O
+            const netScore = hits - errors - omissions;
+            const inspectedCount = lastMarkedIdx >= 0 ? lastMarkedIdx + 1 : 0;
+
+            document.getElementById('teaco-result-reason').textContent = reason;
+            const now = new Date();
+            document.getElementById('teaco-result-timestamp').textContent =
+                `Realizado em ${now.toLocaleDateString('pt-BR')} às ${now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} · Modalidade: ${appState.mode === 'timed' ? 'Oficial (4 min)' : 'Modo Livre'}`;
+
+            document.getElementById('teaco-stat-net').textContent = netScore;
+            document.getElementById('teaco-stat-hits').textContent = hits;
+            document.getElementById('teaco-stat-errors').textContent = errors;
+            document.getElementById('teaco-stat-omissions').textContent = omissions;
+            document.getElementById('teaco-stat-time').textContent = formatTime(appState.timeElapsed);
+            document.getElementById('teaco-stat-reach').textContent = `Inspecionados: ${inspectedCount} / ${TEACO_TOTAL}`;
+            document.getElementById('teaco-total-targets-sheet').textContent = totalTargetsInSheet;
+
+            renderTeacoTargetBadges('teaco-results-targets', appState.teacoTargetIds);
+            teacoRenderResultsMap(lastMarkedIdx, targetSet);
+            switchStage('results');
+        }
+
+        function teacoRenderResultsMap(lastMarkedIdx, targetSet) {
+            const container = document.getElementById('teaco-results-map');
+            container.innerHTML = '';
+
+            for (let r = 0; r < TEACO_ROWS; r++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'flex items-center gap-1.5 print-break-inside';
+
+                const rowNum = document.createElement('span');
+                rowNum.className = 'w-6 text-right font-mono-num text-[10px] font-bold text-slate-400 shrink-0';
+                rowNum.textContent = String(r + 1).padStart(2, '0');
+                rowDiv.appendChild(rowNum);
+
+                const cellsRow = document.createElement('div');
+                cellsRow.className = 'flex-1 grid gap-1';
+                cellsRow.style.gridTemplateColumns = `repeat(${TEACO_COLS}, minmax(0, 1fr))`;
+
+                for (let c = 0; c < TEACO_COLS; c++) {
+                    const idx = r * TEACO_COLS + c;
+                    const variant = ALL_TEACO_VARIANTS[appState.teacoTestItems[idx]];
+                    const isTarget = targetSet.has(appState.teacoTestItems[idx]);
+                    const isMarked = appState.teacoTestMarks[idx];
+
+                    let styleClass = 'border-slate-200 bg-slate-50/70 opacity-60';
+                    if (isMarked && isTarget) {
+                        // Acerto (A)
+                        styleClass = 'border-emerald-500 border-2 bg-emerald-100';
+                    } else if (isMarked && !isTarget) {
+                        // Erro / Falso Positivo (E)
+                        styleClass = 'border-rose-500 border-2 bg-rose-100';
+                    } else if (!isMarked && isTarget && idx <= lastMarkedIdx) {
+                        // Omissão até o ponto de parada (O)
+                        styleClass = 'border-amber-500 border-2 bg-amber-100';
+                    } else if (idx === lastMarkedIdx) {
+                        styleClass = 'border-slate-400 bg-white';
+                    }
+
+                    const cell = document.createElement('div');
+                    cell.className = `relative aspect-square rounded-md flex items-center justify-center ${styleClass}`;
+                    cell.innerHTML = `
+                        ${renderTeacoFaceSVG(variant, 'w-4 h-4 sm:w-5 sm:h-5')}
+                        ${isMarked ? SLASH_OVERLAY_SVG : ''}
+                        ${idx === lastMarkedIdx ? '<span title="Ponto de Parada" class="absolute -right-1 top-0 bottom-0 w-1 bg-slate-900 rounded-full"></span>' : ''}
+                    `;
+                    cellsRow.appendChild(cell);
+                }
+
+                rowDiv.appendChild(cellsRow);
+                container.appendChild(rowDiv);
+            }
+        }
+
+        /* =====================================================================
+           7. EVENTOS GLOBAIS DE TECLADO, REDIMENSIONAMENTO E INICIALIZAÇÃO HUB
+           ===================================================================== */
+        document.addEventListener('keydown', (e) => {
+            if (!document.getElementById('custom-modal').classList.contains('hidden')) return;
+
+            if (appState.activeTest === 'beta3' && (appState.stage === 'training' || appState.stage === 'test')) {
+                if (e.key >= '1' && e.key <= '9') {
+                    e.preventDefault();
+                    betaHandleDigit(parseInt(e.key, 10));
+                } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                    e.preventDefault();
+                    betaHandleBackspace();
+                } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    betaMoveCursor(1);
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    betaMoveCursor(-1);
+                }
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (appState.activeTest === 'beta3' && appState.stage === 'test') {
+                betaRenderTestGrid();
+                betaUpdateActiveCell();
+            }
+        });
+
+        function renderHubPreviews() {
+            // Prévia BETA-III no card do Hub
+            const betaPrev = document.getElementById('hub-beta-preview');
+            if (betaPrev) {
+                betaPrev.innerHTML = '';
+                [3, 7, 1, 5, 9].forEach(num => {
+                    const box = document.createElement('div');
+                    box.className = 'border border-slate-700 rounded-md overflow-hidden bg-white flex flex-col items-center';
+                    box.innerHTML = `
+                        <div class="w-full py-1 border-b border-slate-700 bg-slate-50 flex justify-center">
+                            <div class="scale-75">${BETA_SYMBOLS[num]}</div>
+                        </div>
+                        <div class="py-0.5 font-mono-num font-bold text-xs text-slate-900">${num}</div>
+                    `;
+                    betaPrev.appendChild(box);
+                });
+            }
+
+            // Prévia TEACO-FF no card do Hub
+            const teacoPrev = document.getElementById('hub-teaco-preview');
+            if (teacoPrev) {
+                teacoPrev.innerHTML = '';
+                const sampleIds = [0, 4, 0, 12, 0];
+                sampleIds.forEach((vId, i) => {
+                    const isMarked = i === 0 || i === 2;
+                    const box = document.createElement('div');
+                    box.className = `relative w-10 h-10 rounded-lg border flex items-center justify-center ${
+                        isMarked ? 'border-blue-600 bg-blue-50' : 'border-slate-300 bg-white'
+                    }`;
+                    box.innerHTML = `
+                        ${renderTeacoFaceSVG(ALL_TEACO_VARIANTS[vId], 'w-6 h-6')}
+                        ${isMarked ? SLASH_OVERLAY_SVG : ''}
+                    `;
+                    teacoPrev.appendChild(box);
+                });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderHubPreviews();
+        });
+    </script>
+</body>
+</html>
